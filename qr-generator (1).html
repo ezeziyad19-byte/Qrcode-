@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مولّد رموز QR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ========== المتغيرات ========== */
+:root{
+  --ink:#14213d; --ink2:#1f3057; --bg:#eef1f6; --card:#fff; --line:#d5dbe6;
+  --txt:#17213a; --mute:#5b6784; --acc:#2a4bff; --acc-d:#1b36c9; --acc-l:#eef1ff; --err:#c0392b; --warn:#b45309;
+}
+
+/* ========== الأساسيات ========== */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;line-height:1.7}
+.wrap{max-width:1080px;margin:0 auto;padding:32px 20px 56px}
+h1{font-size:2rem;margin:0 0 4px;font-weight:700}
+.sub{color:var(--mute);margin:0 0 24px}
+.grid{display:grid;grid-template-columns:1fr 360px;gap:24px;align-items:start}
+.panel{background:var(--card);border-radius:20px;padding:24px;border:1px solid var(--line)}
+.sec{margin:0 0 6px;font-size:1rem;font-weight:700;display:flex;align-items:center;gap:8px}
+.sec .n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font-size:.8rem}
+.block + .block{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+
+/* ========== الحقول ========== */
+label,.lbl{display:block;font-weight:500;margin:14px 0 4px}
+input,textarea,select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--txt)}
+input[type=color]{padding:2px;height:42px;cursor:pointer}
+textarea{min-height:96px;resize:vertical}
+input:focus,textarea:focus,select:focus,.btn:focus-visible,.dd-btn:focus-visible,.dd-item:focus-visible,.sw:focus-visible{outline:3px solid #9db0ff;outline-offset:1px}
+.hint{font-size:.85rem;color:var(--mute);margin:4px 0 0}
+.row2{display:grid;grid-template-columns:repeat(2,1fr);gap:0 14px}
+
+/* ========== القائمة المنسدلة ========== */
+.dd{position:relative}
+.dd-btn{width:100%;font:inherit;display:flex;align-items:center;gap:10px;text-align:right;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--txt);cursor:pointer}
+.dd-btn:hover,.dd.open .dd-btn{border-color:var(--acc)}
+.dd-ico{font-size:1.25rem;width:28px;text-align:center}
+.dd-cur{flex:1;font-weight:500}
+.dd-arrow{width:10px;height:10px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg) translateY(-3px);transition:transform .15s}
+.dd.open .dd-arrow{transform:rotate(-135deg) translate(-2px,-2px)}
+.dd-menu{position:absolute;z-index:20;top:calc(100% + 6px);right:0;left:0;max-height:360px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(20,33,61,.18);padding:6px}
+.dd-grp{font-size:.8rem;font-weight:700;color:var(--mute);padding:10px 10px 4px}
+.dd-item{display:flex;align-items:center;gap:10px;width:100%;font:inherit;text-align:right;border:0;background:none;color:var(--txt);padding:9px 10px;border-radius:8px;cursor:pointer}
+.dd-item:hover,.dd-item:focus{background:var(--acc-l)}
+.dd-item[aria-selected="true"]{background:var(--acc);color:#fff}
+
+/* ========== الألوان ========== */
+.swatches{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 4px}
+.sw{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);padding:0;cursor:pointer;position:relative;overflow:hidden}
+.sw i{position:absolute;inset:0}
+.sw[aria-pressed="true"]{border-color:var(--acc);box-shadow:0 0 0 3px #c8d2ff}
+.vmsg{color:var(--err);font-size:.9rem;margin:12px 0 0}
+.warn{font-size:.85rem;color:var(--warn);margin:8px 0 0}
+
+/* ========== المعاينة والأزرار ========== */
+.preview{background:var(--ink);border-radius:20px;padding:24px;position:sticky;top:20px;color:#fff;text-align:center}
+.tile{background:#fff;border-radius:12px;padding:10px;display:inline-block;min-height:200px;min-width:200px;max-width:100%}
+.tile canvas{display:block;max-width:100%;height:auto!important}
+.empty{color:var(--mute);padding:80px 12px;max-width:240px}
+.err{color:var(--err);padding:70px 12px;max-width:240px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.btn{font:inherit;font-weight:500;border:0;border-radius:10px;padding:11px;cursor:pointer;background:var(--acc);color:#fff}
+.btn:hover{background:var(--acc-d)}
+.btn.alt{background:var(--ink2);border:1px solid #3a4c7a}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:.85rem;color:#b8c3e0;margin:14px 0 0}
+.fb{margin-top:16px;text-align:right;font-size:.9rem;border-top:1px solid #2c3d66;padding-top:12px}
+.fb summary{cursor:pointer;color:#dbe3ff;font-weight:500}
+.fb img{display:block;margin:12px auto 0;background:#fff;border-radius:12px;padding:8px;width:240px;max-width:100%;height:auto}
+.fb-btns{display:grid;gap:8px;margin-top:12px}
+a.btn{display:block;text-decoration:none;text-align:center}
+
+@media(max-width:860px){.grid{grid-template-columns:1fr}.preview{position:static}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>مولّد رموز QR</h1>
+  <p class="sub">اختر النوع من القائمة، أدخل البيانات، ثم حمّل الرمز.</p>
+
+  <div class="grid">
+    <!-- لوحة الإدخال -->
+    <section class="panel">
+      <div class="block">
+        <h2 class="sec"><span class="n">1</span>نوع الرمز</h2>
+        <div class="dd" id="dd">
+          <button type="button" class="dd-btn" id="ddBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="ddMenu">
+            <span class="dd-ico" id="ddIco"></span><span class="dd-cur" id="ddCur"></span><span class="dd-arrow" aria-hidden="true"></span>
+          </button>
+          <div class="dd-menu" id="ddMenu" role="listbox" aria-label="أنواع الرموز" hidden></div>
+        </div>
+      </div>
+
+      <div class="block">
+        <h2 class="sec"><span class="n">2</span>البيانات</h2>
+        <div id="form"></div>
+        <p class="vmsg" id="vmsg" role="alert" hidden></p>
+      </div>
+
+      <div class="block">
+        <h2 class="sec"><span class="n">3</span>الألوان والشكل</h2>
+        <span class="lbl">ألوان جاهزة</span>
+        <div class="swatches" id="swatches" role="group" aria-label="ألوان جاهزة"></div>
+        <div class="row2">
+          <div><label for="fg">لون الرمز</label><input type="color" id="fg" value="#14213d"></div>
+          <div><label for="bg">لون الخلفية</label><input type="color" id="bg" value="#ffffff"></div>
+        </div>
+        <p class="warn" id="warn" hidden>تنبيه: التباين بين اللونين ضعيف وقد يصعب مسح الرمز. اجعل لون الرمز أغمق من الخلفية.</p>
+        <div class="row2">
+          <div><label for="ec">مستوى التصحيح</label>
+            <select id="ec">
+              <option value="L">منخفض</option>
+              <option value="M" selected>متوسط</option>
+              <option value="Q">عالٍ</option>
+              <option value="H">الأعلى</option>
+            </select></div>
+          <div><label for="sz">حجم ملف PNG</label>
+            <select id="sz">
+              <option value="512">512 بكسل</option>
+              <option value="1024" selected>1024 بكسل</option>
+              <option value="2048">2048 بكسل</option>
+            </select></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- المعاينة -->
+    <aside class="preview">
+      <div class="tile" id="tile">
+        <canvas id="cv" hidden></canvas>
+        <div class="empty" id="msg">أدخل البيانات لإنشاء الرمز.</div>
+      </div>
+      <div class="btns">
+        <button class="btn" id="dlPng" disabled>تحميل PNG</button>
+        <button class="btn alt" id="dlSvg" disabled>تحميل SVG</button>
+      </div>
+      <details class="fb" id="fb" hidden>
+        <summary>لم يبدأ التحميل؟ جرّب هذه الطرق</summary>
+        <img id="fbImg" alt="رمز QR جاهز للحفظ">
+        <p class="note">اضغط مطولًا على الصورة (أو انقر عليها بزر الفأرة الأيمن) ثم اختر «حفظ الصورة».</p>
+        <div class="fb-btns">
+          <a class="btn alt" id="fbOpen" target="_blank" rel="noopener">فتح الصورة في تبويب جديد</a>
+          <button type="button" class="btn alt" id="fbShare" hidden>مشاركة / حفظ في الهاتف</button>
+          <button type="button" class="btn alt" id="fbCopy" hidden>نسخ الصورة</button>
+          <button type="button" class="btn alt" id="fbSvg" hidden>نسخ كود SVG</button>
+        </div>
+      </details>
+      <p class="note" id="dlNote" hidden>للحفظ: اضغط مطولًا على الرمز (أو انقر بزر الفأرة الأيمن) ثم اختر حفظ الصورة.</p>
+    </aside>
+  </div>
+</div>
+
+<!-- مكتبة qrcode@1.5.3 (MIT) مضمّنة داخل الصفحة -->
+<script>/* qrcode@1.5.3 (MIT) — مضمّنة داخل الصفحة */
+(()=>{var g=(n,t)=>()=>{try{return t||n((t={exports:{}}).exports,t),t.exports}catch(e){throw t=0,e}};var xt=g((Rn,Lt)=>{Lt.exports=function(){return typeof Promise=="function"&&Promise.prototype&&Promise.prototype.then}});var N=g(P=>{var st,Ue=[0,26,44,70,100,134,172,196,242,292,346,404,466,532,581,655,733,815,901,991,1085,1156,1258,1364,1474,1588,1706,1828,1921,2051,2185,2323,2465,2611,2761,2876,3034,3196,3362,3532,3706];P.getSymbolSize=function(t){if(!t)throw new Error('"version" cannot be null or undefined');if(t<1||t>40)throw new Error('"version" should be in range from 1 to 40');return t*4+17};P.getSymbolTotalCodewords=function(t){return Ue[t]};P.getBCHDigit=function(n){let t=0;for(;n!==0;)t++,n>>>=1;return t};P.setToSJISFunction=function(t){if(typeof t!="function")throw new Error('"toSJISFunc" is not a valid function.');st=t};P.isKanjiModeEnabled=function(){return typeof st!="undefined"};P.toSJIS=function(t){return st(t)}});var j=g(m=>{m.L={bit:1};m.M={bit:0};m.Q={bit:3};m.H={bit:2};function _e(n){if(typeof n!="string")throw new Error("Param is not a string");switch(n.toLowerCase()){case"l":case"low":return m.L;case"m":case"medium":return m.M;case"q":case"quartile":return m.Q;case"h":case"high":return m.H;default:throw new Error("Unknown EC Level: "+n)}}m.isValid=function(t){return t&&typeof t.bit!="undefined"&&t.bit>=0&&t.bit<4};m.from=function(t,e){if(m.isValid(t))return t;try{return _e(t)}catch(r){return e}}});var _t=g((Dn,Ut)=>{function Dt(){this.buffer=[],this.length=0}Dt.prototype={get:function(n){let t=Math.floor(n/8);return(this.buffer[t]>>>7-n%8&1)===1},put:function(n,t){for(let e=0;e<t;e++)this.putBit((n>>>t-e-1&1)===1)},getLengthInBits:function(){return this.length},putBit:function(n){let t=Math.floor(this.length/8);this.buffer.length<=t&&this.buffer.push(0),n&&(this.buffer[t]|=128>>>this.length%8),this.length++}};Ut.exports=Dt});var qt=g((Un,Ft)=>{function k(n){if(!n||n<1)throw new Error("BitMatrix size must be defined and greater than 0");this.size=n,this.data=new Uint8Array(n*n),this.reservedBit=new Uint8Array(n*n)}k.prototype.set=function(n,t,e,r){let o=n*this.size+t;this.data[o]=e,r&&(this.reservedBit[o]=!0)};k.prototype.get=function(n,t){return this.data[n*this.size+t]};k.prototype.xor=function(n,t,e){this.data[n*this.size+t]^=e};k.prototype.isReserved=function(n,t){return this.reservedBit[n*this.size+t]};Ft.exports=k});var kt=g(G=>{var Fe=N().getSymbolSize;G.getRowColCoords=function(t){if(t===1)return[];let e=Math.floor(t/7)+2,r=Fe(t),o=r===145?26:Math.ceil((r-13)/(2*e-2))*2,i=[r-7];for(let s=1;s<e-1;s++)i[s]=i[s-1]-o;return i.push(6),i.reverse()};G.getPositions=function(t){let e=[],r=G.getRowColCoords(t),o=r.length;for(let i=0;i<o;i++)for(let s=0;s<o;s++)i===0&&s===0||i===0&&s===o-1||i===o-1&&s===0||e.push([r[i],r[s]]);return e}});var Ht=g(Vt=>{var qe=N().getSymbolSize,zt=7;Vt.getPositions=function(t){let e=qe(t);return[[0,0],[e-zt,0],[0,e-zt]]}});var Kt=g(d=>{d.Patterns={PATTERN000:0,PATTERN001:1,PATTERN010:2,PATTERN011:3,PATTERN100:4,PATTERN101:5,PATTERN110:6,PATTERN111:7};var b={N1:3,N2:3,N3:40,N4:10};d.isValid=function(t){return t!=null&&t!==""&&!isNaN(t)&&t>=0&&t<=7};d.from=function(t){return d.isValid(t)?parseInt(t,10):void 0};d.getPenaltyN1=function(t){let e=t.size,r=0,o=0,i=0,s=null,u=null;for(let c=0;c<e;c++){o=i=0,s=u=null;for(let l=0;l<e;l++){let a=t.get(c,l);a===s?o++:(o>=5&&(r+=b.N1+(o-5)),s=a,o=1),a=t.get(l,c),a===u?i++:(i>=5&&(r+=b.N1+(i-5)),u=a,i=1)}o>=5&&(r+=b.N1+(o-5)),i>=5&&(r+=b.N1+(i-5))}return r};d.getPenaltyN2=function(t){let e=t.size,r=0;for(let o=0;o<e-1;o++)for(let i=0;i<e-1;i++){let s=t.get(o,i)+t.get(o,i+1)+t.get(o+1,i)+t.get(o+1,i+1);(s===4||s===0)&&r++}return r*b.N2};d.getPenaltyN3=function(t){let e=t.size,r=0,o=0,i=0;for(let s=0;s<e;s++){o=i=0;for(let u=0;u<e;u++)o=o<<1&2047|t.get(s,u),u>=10&&(o===1488||o===93)&&r++,i=i<<1&2047|t.get(u,s),u>=10&&(i===1488||i===93)&&r++}return r*b.N3};d.getPenaltyN4=function(t){let e=0,r=t.data.length;for(let i=0;i<r;i++)e+=t.data[i];return Math.abs(Math.ceil(e*100/r/5)-10)*b.N4};function ke(n,t,e){switch(n){case d.Patterns.PATTERN000:return(t+e)%2===0;case d.Patterns.PATTERN001:return t%2===0;case d.Patterns.PATTERN010:return e%3===0;case d.Patterns.PATTERN011:return(t+e)%3===0;case d.Patterns.PATTERN100:return(Math.floor(t/2)+Math.floor(e/3))%2===0;case d.Patterns.PATTERN101:return t*e%2+t*e%3===0;case d.Patterns.PATTERN110:return(t*e%2+t*e%3)%2===0;case d.Patterns.PATTERN111:return(t*e%3+(t+e)%2)%2===0;default:throw new Error("bad maskPattern:"+n)}}d.applyMask=function(t,e){let r=e.size;for(let o=0;o<r;o++)for(let i=0;i<r;i++)e.isReserved(i,o)||e.xor(i,o,ke(t,i,o))};d.getBestMask=function(t,e){let r=Object.keys(d.Patterns).length,o=0,i=1/0;for(let s=0;s<r;s++){e(s),d.applyMask(s,t);let u=d.getPenaltyN1(t)+d.getPenaltyN2(t)+d.getPenaltyN3(t)+d.getPenaltyN4(t);d.applyMask(s,t),u<i&&(i=u,o=s)}return o}});var ct=g(ut=>{var T=j(),Q=[1,1,1,1,1,1,1,1,1,1,2,2,1,2,2,4,1,2,4,4,2,4,4,4,2,4,6,5,2,4,6,6,2,5,8,8,4,5,8,8,4,5,8,11,4,8,10,11,4,9,12,16,4,9,16,16,6,10,12,18,6,10,17,16,6,11,16,19,6,13,18,21,7,14,21,25,8,16,20,25,8,17,23,25,9,17,23,34,9,18,25,30,10,20,27,32,12,21,29,35,12,23,34,37,12,25,34,40,13,26,35,42,14,28,38,45,15,29,40,48,16,31,43,51,17,33,45,54,18,35,48,57,19,37,51,60,19,38,53,63,20,40,56,66,21,43,59,70,22,45,62,74,24,47,65,77,25,49,68,81],$=[7,10,13,17,10,16,22,28,15,26,36,44,20,36,52,64,26,48,72,88,36,64,96,112,40,72,108,130,48,88,132,156,60,110,160,192,72,130,192,224,80,150,224,264,96,176,260,308,104,198,288,352,120,216,320,384,132,240,360,432,144,280,408,480,168,308,448,532,180,338,504,588,196,364,546,650,224,416,600,700,224,442,644,750,252,476,690,816,270,504,750,900,300,560,810,960,312,588,870,1050,336,644,952,1110,360,700,1020,1200,390,728,1050,1260,420,784,1140,1350,450,812,1200,1440,480,868,1290,1530,510,924,1350,1620,540,980,1440,1710,570,1036,1530,1800,570,1064,1590,1890,600,1120,1680,1980,630,1204,1770,2100,660,1260,1860,2220,720,1316,1950,2310,750,1372,2040,2430];ut.getBlocksCount=function(t,e){switch(e){case T.L:return Q[(t-1)*4+0];case T.M:return Q[(t-1)*4+1];case T.Q:return Q[(t-1)*4+2];case T.H:return Q[(t-1)*4+3];default:return}};ut.getTotalCodewordsCount=function(t,e){switch(e){case T.L:return $[(t-1)*4+0];case T.M:return $[(t-1)*4+1];case T.Q:return $[(t-1)*4+2];case T.H:return $[(t-1)*4+3];default:return}}});var Jt=g(Z=>{var z=new Uint8Array(512),W=new Uint8Array(256);(function(){let t=1;for(let e=0;e<255;e++)z[e]=t,W[t]=e,t<<=1,t&256&&(t^=285);for(let e=255;e<512;e++)z[e]=z[e-255]})();Z.log=function(t){if(t<1)throw new Error("log("+t+")");return W[t]};Z.exp=function(t){return z[t]};Z.mul=function(t,e){return t===0||e===0?0:z[W[t]+W[e]]}});var Yt=g(V=>{var lt=Jt();V.mul=function(t,e){let r=new Uint8Array(t.length+e.length-1);for(let o=0;o<t.length;o++)for(let i=0;i<e.length;i++)r[o+i]^=lt.mul(t[o],e[i]);return r};V.mod=function(t,e){let r=new Uint8Array(t);for(;r.length-e.length>=0;){let o=r[0];for(let s=0;s<e.length;s++)r[s]^=lt.mul(e[s],o);let i=0;for(;i<r.length&&r[i]===0;)i++;r=r.slice(i)}return r};V.generateECPolynomial=function(t){let e=new Uint8Array([1]);for(let r=0;r<t;r++)e=V.mul(e,new Uint8Array([1,lt.exp(r)]));return e}});var Gt=g((Hn,jt)=>{var Ot=Yt();function at(n){this.genPoly=void 0,this.degree=n,this.degree&&this.initialize(this.degree)}at.prototype.initialize=function(t){this.degree=t,this.genPoly=Ot.generateECPolynomial(this.degree)};at.prototype.encode=function(t){if(!this.genPoly)throw new Error("Encoder not initialized");let e=new Uint8Array(t.length+this.degree);e.set(t);let r=Ot.mod(e,this.genPoly),o=this.degree-r.length;if(o>0){let i=new Uint8Array(this.degree);return i.set(r,o),i}return r};jt.exports=at});var ft=g(Qt=>{Qt.isValid=function(t){return!isNaN(t)&&t>=1&&t<=40}});var gt=g(B=>{var $t="[0-9]+",ze="[A-Z $%*+\-./:]+",H="(?:[u3000-u303F]|[u3040-u309F]|[u30A0-u30FF]|[uFF00-uFFEF]|[u4E00-u9FAF]|[u2605-u2606]|[u2190-u2195]|u203B|[u2010u2015u2018u2019u2025u2026u201Cu201Du2225u2260]|[u0391-u0451]|[u00A7u00A8u00B1u00B4u00D7u00F7])+";H=H.replace(/u/g,"\u");var Ve="(?:(?![A-Z0-9 $%*+\-./:]|"+H+`)(?:.|[
+]))+`;B.KANJI=new RegExp(H,"g");B.BYTE_KANJI=new RegExp("[^A-Z0-9 $%*+\-./:]+","g");B.BYTE=new RegExp(Ve,"g");B.NUMERIC=new RegExp($t,"g");B.ALPHANUMERIC=new RegExp(ze,"g");var He=new RegExp("^"+H+"$"),Ke=new RegExp("^"+$t+"$"),Je=new RegExp("^[A-Z0-9 $%*+\-./:]+$");B.testKanji=function(t){return He.test(t)};B.testNumeric=function(t){return Ke.test(t)};B.testAlphanumeric=function(t){return Je.test(t)}});var M=g(p=>{var Ye=ft(),dt=gt();p.NUMERIC={id:"Numeric",bit:1,ccBits:[10,12,14]};p.ALPHANUMERIC={id:"Alphanumeric",bit:2,ccBits:[9,11,13]};p.BYTE={id:"Byte",bit:4,ccBits:[8,16,16]};p.KANJI={id:"Kanji",bit:8,ccBits:[8,10,12]};p.MIXED={bit:-1};p.getCharCountIndicator=function(t,e){if(!t.ccBits)throw new Error("Invalid mode: "+t);if(!Ye.isValid(e))throw new Error("Invalid version: "+e);return e>=1&&e<10?t.ccBits[0]:e<27?t.ccBits[1]:t.ccBits[2]};p.getBestModeForData=function(t){return dt.testNumeric(t)?p.NUMERIC:dt.testAlphanumeric(t)?p.ALPHANUMERIC:dt.testKanji(t)?p.KANJI:p.BYTE};p.toString=function(t){if(t&&t.id)return t.id;throw new Error("Invalid mode")};p.isValid=function(t){return t&&t.bit&&t.ccBits};function Oe(n){if(typeof n!="string")throw new Error("Param is not a string");switch(n.toLowerCase()){case"numeric":return p.NUMERIC;case"alphanumeric":return p.ALPHANUMERIC;case"kanji":return p.KANJI;case"byte":return p.BYTE;default:throw new Error("Unknown mode: "+n)}}p.from=function(t,e){if(p.isValid(t))return t;try{return Oe(t)}catch(r){return e}}});var te=g(R=>{var X=N(),je=ct(),Wt=j(),S=M(),ht=ft(),Xt=7973,Zt=X.getBCHDigit(Xt);function Ge(n,t,e){for(let r=1;r<=40;r++)if(t<=R.getCapacity(r,e,n))return r}function vt(n,t){return S.getCharCountIndicator(n,t)+4}function Qe(n,t){let e=0;return n.forEach(function(r){let o=vt(r.mode,t);e+=o+r.getBitsLength()}),e}function $e(n,t){for(let e=1;e<=40;e++)if(Qe(n,e)<=R.getCapacity(e,t,S.MIXED))return e}R.from=function(t,e){return ht.isValid(t)?parseInt(t,10):e};R.getCapacity=function(t,e,r){if(!ht.isValid(t))throw new Error("Invalid QR Code version");typeof r=="undefined"&&(r=S.BYTE);let o=X.getSymbolTotalCodewords(t),i=je.getTotalCodewordsCount(t,e),s=(o-i)*8;if(r===S.MIXED)return s;let u=s-vt(r,t);switch(r){case S.NUMERIC:return Math.floor(u/10*3);case S.ALPHANUMERIC:return Math.floor(u/11*2);case S.KANJI:return Math.floor(u/13);case S.BYTE:default:return Math.floor(u/8)}};R.getBestVersionForData=function(t,e){let r,o=Wt.from(e,Wt.M);if(Array.isArray(t)){if(t.length>1)return $e(t,o);if(t.length===0)return 1;r=t[0]}else r=t;return Ge(r.mode,r.getLength(),o)};R.getEncodedBits=function(t){if(!ht.isValid(t)||t<7)throw new Error("Invalid QR Code version");let e=t<<12;for(;X.getBCHDigit(e)-Zt>=0;)e^=Xt<<X.getBCHDigit(e)-Zt;return t<<12|e}});var oe=g(re=>{var pt=N(),ne=1335,We=21522,ee=pt.getBCHDigit(ne);re.getEncodedBits=function(t,e){let r=t.bit<<3|e,o=r<<10;for(;pt.getBCHDigit(o)-ee>=0;)o^=ne<<pt.getBCHDigit(o)-ee;return(r<<10|o)^We}});var se=g((Gn,ie)=>{var Ze=M();function D(n){this.mode=Ze.NUMERIC,this.data=n.toString()}D.getBitsLength=function(t){return 10*Math.floor(t/3)+(t%3?t%3*3+1:0)};D.prototype.getLength=function(){return this.data.length};D.prototype.getBitsLength=function(){return D.getBitsLength(this.data.length)};D.prototype.write=function(t){let e,r,o;for(e=0;e+3<=this.data.length;e+=3)r=this.data.substr(e,3),o=parseInt(r,10),t.put(o,10);let i=this.data.length-e;i>0&&(r=this.data.substr(e),o=parseInt(r,10),t.put(o,i*3+1))};ie.exports=D});var ce=g((Qn,ue)=>{var Xe=M(),wt=["0","1","2","3","4","5","6","7","8","9","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"," ","$","%","*","+","-",".","/",":"];function U(n){this.mode=Xe.ALPHANUMERIC,this.data=n}U.getBitsLength=function(t){return 11*Math.floor(t/2)+6*(t%2)};U.prototype.getLength=function(){return this.data.length};U.prototype.getBitsLength=function(){return U.getBitsLength(this.data.length)};U.prototype.write=function(t){let e;for(e=0;e+2<=this.data.length;e+=2){let r=wt.indexOf(this.data[e])*45;r+=wt.indexOf(this.data[e+1]),t.put(r,11)}this.data.length%2&&t.put(wt.indexOf(this.data[e]),6)};ue.exports=U});var ae=g(($n,le)=>{"use strict";le.exports=function(t){for(var e=[],r=t.length,o=0;o<r;o++){var i=t.charCodeAt(o);if(i>=55296&&i<=56319&&r>o+1){var s=t.charCodeAt(o+1);s>=56320&&s<=57343&&(i=(i-55296)*1024+s-56320+65536,o+=1)}if(i<128){e.push(i);continue}if(i<2048){e.push(i>>6|192),e.push(i&63|128);continue}if(i<55296||i>=57344&&i<65536){e.push(i>>12|224),e.push(i>>6&63|128),e.push(i&63|128);continue}if(i>=65536&&i<=1114111){e.push(i>>18|240),e.push(i>>12&63|128),e.push(i>>6&63|128),e.push(i&63|128);continue}e.push(239,191,189)}return new Uint8Array(e).buffer}});var ge=g((Wn,fe)=>{var ve=ae(),tn=M();function _(n){this.mode=tn.BYTE,typeof n=="string"&&(n=ve(n)),this.data=new Uint8Array(n)}_.getBitsLength=function(t){return t*8};_.prototype.getLength=function(){return this.data.length};_.prototype.getBitsLength=function(){return _.getBitsLength(this.data.length)};_.prototype.write=function(n){for(let t=0,e=this.data.length;t<e;t++)n.put(this.data[t],8)};fe.exports=_});var he=g((Zn,de)=>{var en=M(),nn=N();function F(n){this.mode=en.KANJI,this.data=n}F.getBitsLength=function(t){return t*13};F.prototype.getLength=function(){return this.data.length};F.prototype.getBitsLength=function(){return F.getBitsLength(this.data.length)};F.prototype.write=function(n){let t;for(t=0;t<this.data.length;t++){let e=nn.toSJIS(this.data[t]);if(e>=33088&&e<=40956)e-=33088;else if(e>=57408&&e<=60351)e-=49472;else throw new Error("Invalid SJIS character: "+this.data[t]+`
+Make sure your charset is UTF-8`);e=(e>>>8&255)*192+(e&255),n.put(e,13)}};de.exports=F});var pe=g((Xn,mt)=>{"use strict";var K={single_source_shortest_paths:function(n,t,e){var r={},o={};o[t]=0;var i=K.PriorityQueue.make();i.push(t,0);for(var s,u,c,l,a,w,h,y,A;!i.empty();){s=i.pop(),u=s.value,l=s.cost,a=n[u]||{};for(c in a)a.hasOwnProperty(c)&&(w=a[c],h=l+w,y=o[c],A=typeof o[c]=="undefined",(A||y>h)&&(o[c]=h,i.push(c,h),r[c]=u))}if(typeof e!="undefined"&&typeof o[e]=="undefined"){var I=["Could not find a path from ",t," to ",e,"."].join("");throw new Error(I)}return r},extract_shortest_path_from_predecessor_list:function(n,t){for(var e=[],r=t,o;r;)e.push(r),o=n[r],r=n[r];return e.reverse(),e},find_path:function(n,t,e){var r=K.single_source_shortest_paths(n,t,e);return K.extract_shortest_path_from_predecessor_list(r,e)},PriorityQueue:{make:function(n){var t=K.PriorityQueue,e={},r;n=n||{};for(r in t)t.hasOwnProperty(r)&&(e[r]=t[r]);return e.queue=[],e.sorter=n.sorter||t.default_sorter,e},default_sorter:function(n,t){return n.cost-t.cost},push:function(n,t){var e={value:n,cost:t};this.queue.push(e),this.queue.sort(this.sorter)},pop:function(){return this.queue.shift()},empty:function(){return this.queue.length===0}}};typeof mt!="undefined"&&(mt.exports=K)});var Ie=g(q=>{var f=M(),ye=se(),Ee=ce(),Ce=ge(),Be=he(),J=gt(),v=N(),rn=pe();function we(n){return unescape(encodeURIComponent(n)).length}function Y(n,t,e){let r=[],o;for(;(o=n.exec(e))!==null;)r.push({data:o[0],index:o.index,mode:t,length:o[0].length});return r}function Ae(n){let t=Y(J.NUMERIC,f.NUMERIC,n),e=Y(J.ALPHANUMERIC,f.ALPHANUMERIC,n),r,o;return v.isKanjiModeEnabled()?(r=Y(J.BYTE,f.BYTE,n),o=Y(J.KANJI,f.KANJI,n)):(r=Y(J.BYTE_KANJI,f.BYTE,n),o=[]),t.concat(e,r,o).sort(function(s,u){return s.index-u.index}).map(function(s){return{data:s.data,mode:s.mode,length:s.length}})}function yt(n,t){switch(t){case f.NUMERIC:return ye.getBitsLength(n);case f.ALPHANUMERIC:return Ee.getBitsLength(n);case f.KANJI:return Be.getBitsLength(n);case f.BYTE:return Ce.getBitsLength(n)}}function on(n){return n.reduce(function(t,e){let r=t.length-1>=0?t[t.length-1]:null;return r&&r.mode===e.mode?(t[t.length-1].data+=e.data,t):(t.push(e),t)},[])}function sn(n){let t=[];for(let e=0;e<n.length;e++){let r=n[e];switch(r.mode){case f.NUMERIC:t.push([r,{data:r.data,mode:f.ALPHANUMERIC,length:r.length},{data:r.data,mode:f.BYTE,length:r.length}]);break;case f.ALPHANUMERIC:t.push([r,{data:r.data,mode:f.BYTE,length:r.length}]);break;case f.KANJI:t.push([r,{data:r.data,mode:f.BYTE,length:we(r.data)}]);break;case f.BYTE:t.push([{data:r.data,mode:f.BYTE,length:we(r.data)}])}}return t}function un(n,t){let e={},r={start:{}},o=["start"];for(let i=0;i<n.length;i++){let s=n[i],u=[];for(let c=0;c<s.length;c++){let l=s[c],a=""+i+c;u.push(a),e[a]={node:l,lastCount:0},r[a]={};for(let w=0;w<o.length;w++){let h=o[w];e[h]&&e[h].node.mode===l.mode?(r[h][a]=yt(e[h].lastCount+l.length,l.mode)-yt(e[h].lastCount,l.mode),e[h].lastCount+=l.length):(e[h]&&(e[h].lastCount=l.length),r[h][a]=yt(l.length,l.mode)+4+f.getCharCountIndicator(l.mode,t))}}o=u}for(let i=0;i<o.length;i++)r[o[i]].end=0;return{map:r,table:e}}function me(n,t){let e,r=f.getBestModeForData(n);if(e=f.from(t,r),e!==f.BYTE&&e.bit<r.bit)throw new Error('"'+n+'" cannot be encoded with mode '+f.toString(e)+`.
+ Suggested mode is: `+f.toString(r));switch(e===f.KANJI&&!v.isKanjiModeEnabled()&&(e=f.BYTE),e){case f.NUMERIC:return new ye(n);case f.ALPHANUMERIC:return new Ee(n);case f.KANJI:return new Be(n);case f.BYTE:return new Ce(n)}}q.fromArray=function(t){return t.reduce(function(e,r){return typeof r=="string"?e.push(me(r,null)):r.data&&e.push(me(r.data,r.mode)),e},[])};q.fromString=function(t,e){let r=Ae(t,v.isKanjiModeEnabled()),o=sn(r),i=un(o,e),s=rn.find_path(i.map,"start","end"),u=[];for(let c=1;c<s.length-1;c++)u.push(i.table[s[c]].node);return q.fromArray(on(u))};q.rawSplit=function(t){return q.fromArray(Ae(t,v.isKanjiModeEnabled()))}});var Te=g(Ne=>{var et=N(),Et=j(),cn=_t(),ln=qt(),an=kt(),fn=Ht(),At=Kt(),It=ct(),gn=Gt(),tt=te(),dn=oe(),hn=M(),Ct=Ie();function pn(n,t){let e=n.size,r=fn.getPositions(t);for(let o=0;o<r.length;o++){let i=r[o][0],s=r[o][1];for(let u=-1;u<=7;u++)if(!(i+u<=-1||e<=i+u))for(let c=-1;c<=7;c++)s+c<=-1||e<=s+c||(u>=0&&u<=6&&(c===0||c===6)||c>=0&&c<=6&&(u===0||u===6)||u>=2&&u<=4&&c>=2&&c<=4?n.set(i+u,s+c,!0,!0):n.set(i+u,s+c,!1,!0))}}function wn(n){let t=n.size;for(let e=8;e<t-8;e++){let r=e%2===0;n.set(e,6,r,!0),n.set(6,e,r,!0)}}function mn(n,t){let e=an.getPositions(t);for(let r=0;r<e.length;r++){let o=e[r][0],i=e[r][1];for(let s=-2;s<=2;s++)for(let u=-2;u<=2;u++)s===-2||s===2||u===-2||u===2||s===0&&u===0?n.set(o+s,i+u,!0,!0):n.set(o+s,i+u,!1,!0)}}function yn(n,t){let e=n.size,r=tt.getEncodedBits(t),o,i,s;for(let u=0;u<18;u++)o=Math.floor(u/3),i=u%3+e-8-3,s=(r>>u&1)===1,n.set(o,i,s,!0),n.set(i,o,s,!0)}function Bt(n,t,e){let r=n.size,o=dn.getEncodedBits(t,e),i,s;for(i=0;i<15;i++)s=(o>>i&1)===1,i<6?n.set(i,8,s,!0):i<8?n.set(i+1,8,s,!0):n.set(r-15+i,8,s,!0),i<8?n.set(8,r-i-1,s,!0):i<9?n.set(8,15-i-1+1,s,!0):n.set(8,15-i-1,s,!0);n.set(r-8,8,1,!0)}function En(n,t){let e=n.size,r=-1,o=e-1,i=7,s=0;for(let u=e-1;u>0;u-=2)for(u===6&&u--;;){for(let c=0;c<2;c++)if(!n.isReserved(o,u-c)){let l=!1;s<t.length&&(l=(t[s]>>>i&1)===1),n.set(o,u-c,l),i--,i===-1&&(s++,i=7)}if(o+=r,o<0||e<=o){o-=r,r=-r;break}}}function Cn(n,t,e){let r=new cn;e.forEach(function(c){r.put(c.mode.bit,4),r.put(c.getLength(),hn.getCharCountIndicator(c.mode,n)),c.write(r)});let o=et.getSymbolTotalCodewords(n),i=It.getTotalCodewordsCount(n,t),s=(o-i)*8;for(r.getLengthInBits()+4<=s&&r.put(0,4);r.getLengthInBits()%8!==0;)r.putBit(0);let u=(s-r.getLengthInBits())/8;for(let c=0;c<u;c++)r.put(c%2?17:236,8);return Bn(r,n,t)}function Bn(n,t,e){let r=et.getSymbolTotalCodewords(t),o=It.getTotalCodewordsCount(t,e),i=r-o,s=It.getBlocksCount(t,e),u=r%s,c=s-u,l=Math.floor(r/s),a=Math.floor(i/s),w=a+1,h=l-a,y=new gn(h),A=0,I=new Array(s),bt=new Array(s),rt=0,De=new Uint8Array(n.buffer);for(let x=0;x<s;x++){let it=x<c?a:w;I[x]=De.slice(A,A+it),bt[x]=y.encode(I[x]),A+=it,rt=Math.max(rt,it)}let ot=new Uint8Array(r),Rt=0,E,C;for(E=0;E<rt;E++)for(C=0;C<s;C++)E<I[C].length&&(ot[Rt++]=I[C][E]);for(E=0;E<h;E++)for(C=0;C<s;C++)ot[Rt++]=bt[C][E];return ot}function An(n,t,e,r){let o;if(Array.isArray(n))o=Ct.fromArray(n);else if(typeof n=="string"){let l=t;if(!l){let a=Ct.rawSplit(n);l=tt.getBestVersionForData(a,e)}o=Ct.fromString(n,l||40)}else throw new Error("Invalid data");let i=tt.getBestVersionForData(o,e);if(!i)throw new Error("The amount of data is too big to be stored in a QR Code");if(!t)t=i;else if(t<i)throw new Error(`
+The chosen QR Code version cannot contain this amount of data.
+Minimum version required to store current data is: `+i+`.
+`);let s=Cn(t,e,o),u=et.getSymbolSize(t),c=new ln(u);return pn(c,t),wn(c),mn(c,t),Bt(c,e,0),t>=7&&yn(c,t),En(c,s),isNaN(r)&&(r=At.getBestMask(c,Bt.bind(null,c,e))),At.applyMask(r,c),Bt(c,e,r),{modules:c,version:t,errorCorrectionLevel:e,maskPattern:r,segments:o}}Ne.create=function(t,e){if(typeof t=="undefined"||t==="")throw new Error("No input text");let r=Et.M,o,i;return typeof e!="undefined"&&(r=Et.from(e.errorCorrectionLevel,Et.M),o=tt.from(e.version),i=At.from(e.maskPattern),e.toSJISFunc&&et.setToSJISFunction(e.toSJISFunc)),An(t,o,r,i)}});var Nt=g(L=>{function Me(n){if(typeof n=="number"&&(n=n.toString()),typeof n!="string")throw new Error("Color should be defined as hex string");let t=n.slice().replace("#","").split("");if(t.length<3||t.length===5||t.length>8)throw new Error("Invalid hex color: "+n);(t.length===3||t.length===4)&&(t=Array.prototype.concat.apply([],t.map(function(r){return[r,r]}))),t.length===6&&t.push("F","F");let e=parseInt(t.join(""),16);return{r:e>>24&255,g:e>>16&255,b:e>>8&255,a:e&255,hex:"#"+t.slice(0,6).join("")}}L.getOptions=function(t){t||(t={}),t.color||(t.color={});let e=typeof t.margin=="undefined"||t.margin===null||t.margin<0?4:t.margin,r=t.width&&t.width>=21?t.width:void 0,o=t.scale||4;return{width:r,scale:r?4:o,margin:e,color:{dark:Me(t.color.dark||"#000000ff"),light:Me(t.color.light||"#ffffffff")},type:t.type,rendererOpts:t.rendererOpts||{}}};L.getScale=function(t,e){return e.width&&e.width>=t+e.margin*2?e.width/(t+e.margin*2):e.scale};L.getImageWidth=function(t,e){let r=L.getScale(t,e);return Math.floor((t+e.margin*2)*r)};L.qrToImageData=function(t,e,r){let o=e.modules.size,i=e.modules.data,s=L.getScale(o,r),u=Math.floor((o+r.margin*2)*s),c=r.margin*s,l=[r.color.light,r.color.dark];for(let a=0;a<u;a++)for(let w=0;w<u;w++){let h=(a*u+w)*4,y=r.color.light;if(a>=c&&w>=c&&a<u-c&&w<u-c){let A=Math.floor((a-c)/s),I=Math.floor((w-c)/s);y=l[i[A*o+I]?1:0]}t[h++]=y.r,t[h++]=y.g,t[h++]=y.b,t[h]=y.a}}});var Se=g(nt=>{var Tt=Nt();function In(n,t,e){n.clearRect(0,0,t.width,t.height),t.style||(t.style={}),t.height=e,t.width=e,t.style.height=e+"px",t.style.width=e+"px"}function Nn(){try{return document.createElement("canvas")}catch(n){throw new Error("You need to specify a canvas element")}}nt.render=function(t,e,r){let o=r,i=e;typeof o=="undefined"&&(!e||!e.getContext)&&(o=e,e=void 0),e||(i=Nn()),o=Tt.getOptions(o);let s=Tt.getImageWidth(t.modules.size,o),u=i.getContext("2d"),c=u.createImageData(s,s);return Tt.qrToImageData(c.data,t,o),In(u,i,s),u.putImageData(c,0,0),i};nt.renderToDataURL=function(t,e,r){let o=r;typeof o=="undefined"&&(!e||!e.getContext)&&(o=e,e=void 0),o||(o={});let i=nt.render(t,e,o),s=o.type||"image/png",u=o.rendererOpts||{};return i.toDataURL(s,u.quality)}});var Re=g(be=>{var Tn=Nt();function Pe(n,t){let e=n.a/255,r=t+'="'+n.hex+'"';return e<1?r+" "+t+'-opacity="'+e.toFixed(2).slice(1)+'"':r}function Mt(n,t,e){let r=n+t;return typeof e!="undefined"&&(r+=" "+e),r}function Mn(n,t,e){let r="",o=0,i=!1,s=0;for(let u=0;u<n.length;u++){let c=Math.floor(u%t),l=Math.floor(u/t);!c&&!i&&(i=!0),n[u]?(s++,u>0&&c>0&&n[u-1]||(r+=i?Mt("M",c+e,.5+l+e):Mt("m",o,0),o=0,i=!1),c+1<t&&n[u+1]||(r+=Mt("h",s),s=0)):o++}return r}be.render=function(t,e,r){let o=Tn.getOptions(e),i=t.modules.size,s=t.modules.data,u=i+o.margin*2,c=o.color.light.a?"<path "+Pe(o.color.light,"fill")+' d="M0 0h'+u+"v"+u+'H0z"/>':"",l="<path "+Pe(o.color.dark,"stroke")+' d="'+Mn(s,i,o.margin)+'"/>',a='viewBox="0 0 '+u+" "+u+'"',h='<svg xmlns="http://www.w3.org/2000/svg" '+(o.width?'width="'+o.width+'" height="'+o.width+'" ':"")+a+' shape-rendering="crispEdges">'+c+l+`</svg>
+`;return typeof r=="function"&&r(null,h),h}});var xe=g(O=>{var Sn=xt(),St=Te(),Le=Se(),Pn=Re();function Pt(n,t,e,r,o){let i=[].slice.call(arguments,1),s=i.length,u=typeof i[s-1]=="function";if(!u&&!Sn())throw new Error("Callback required as last argument");if(u){if(s<2)throw new Error("Too few arguments provided");s===2?(o=e,e=t,t=r=void 0):s===3&&(t.getContext&&typeof o=="undefined"?(o=r,r=void 0):(o=r,r=e,e=t,t=void 0))}else{if(s<1)throw new Error("Too few arguments provided");return s===1?(e=t,t=r=void 0):s===2&&!t.getContext&&(r=e,e=t,t=void 0),new Promise(function(c,l){try{let a=St.create(e,r);c(n(a,t,r))}catch(a){l(a)}})}try{let c=St.create(e,r);o(null,n(c,t,r))}catch(c){o(c)}}O.create=St.create;O.toCanvas=Pt.bind(null,Le.render);O.toDataURL=Pt.bind(null,Le.renderToDataURL);O.toString=Pt.bind(null,function(n,t,e){return Pn.render(n,e)})});window.QRCode=xe();})();
+</script>
+<script>
+/* ================================================================
+   مولّد رموز QR — منطق التطبيق
+   ================================================================ */
+
+// ---------- 1) الإعدادات ----------
+// لرفع الملفات: ضع هنا عنوان خدمة تستقبل POST (حقل "file") وتعيد {"url":"..."}
+const UPLOAD_ENDPOINT = '';
+
+// ---------- 2) أدوات مساعدة ----------
+const $ = s => document.querySelector(s);
+const escHtml = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const escWifi = s => String(s || '').replace(/([\;,:"])/g, '\$1');
+const norm = u => {
+  u = (u || '').trim();
+  if (!u) return '';
+  return /^[a-z][a-z0-9+.-]*:/i.test(u) ? u : 'https://' + u;
+};
+const social = (base, pre = '') => v => {
+  const u = (v.user || '').trim();
+  if (!u) return '';
+  if (/^https?:\/\//i.test(u)) return u;
+  return base + pre + u.replace(/^@/, '');
+};
+const BAD_SCHEME = /^(javascript|data|vbscript|file):/i;
+const cleanPhone = n => String(n || '').replace(/[\s\-().]/g, '');
+function checkUrl(u) {
+  u = (u || '').trim(); if (!u) return '';
+  if (BAD_SCHEME.test(u)) return 'هذا النوع من الروابط غير مسموح. استخدم رابطًا يبدأ بـ http أو https.';
+  if (/\s/.test(u)) return 'الرابط لا يجب أن يحتوي على مسافات.';
+  try {
+    const h = new URL(norm(u)).hostname;
+    if (!h.includes('.') && h !== 'localhost') return 'الرابط غير صالح. مثال: example.com';
+  } catch (_) { return 'الرابط غير صالح. مثال: https://example.com'; }
+  return '';
+}
+function checkUser(u) {
+  u = (u || '').trim(); if (!u) return '';
+  if (/^https?:\/\//i.test(u)) return checkUrl(u);
+  return /\s/.test(u) ? 'اسم المستخدم لا يجب أن يحتوي على مسافات.' : '';
+}
+const checkEmail = e => (!e || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim())) ? '' : 'البريد الإلكتروني غير صالح.';
+const checkPhone = n => (!n || /^\+?\d{6,15}$/.test(cleanPhone(n))) ? '' : 'رقم الهاتف غير صالح. استخدم أرقامًا فقط (6 إلى 15 رقمًا) ويمكن أن يبدأ بـ +';
+const USER_FIELD = [{ id: 'user', label: 'اسم المستخدم أو الرابط الكامل', ph: 'username' }];
+
+// ---------- 3) أنواع الرموز ----------
+const TYPES = {
+  link:     { label: 'رابط', fields: [{ id: 'url', label: 'الرابط', ph: 'https://example.com' }], check: v => checkUrl(v.url), build: v => norm(v.url) },
+  text:     { label: 'نص', fields: [{ id: 'text', label: 'النص', kind: 'area', ph: 'اكتب أي نص' }], build: v => v.text || '' },
+  file:     { label: 'ملف / صورة', upload: true,
+              fields: [{ id: 'url', label: 'رابط الملف أو الصورة', ph: 'https://drive.google.com/...',
+                         hint: 'ارفع الملف أولًا (Google Drive أو Dropbox أو موقعك) وانسخ رابط المشاركة العام.' }],
+              check: v => checkUrl(v.url), build: v => norm(v.url) },
+  whatsapp: { label: 'واتساب',
+              fields: [{ id: 'phone', label: 'الرقم مع رمز الدولة', ph: '212600000000', hint: 'بدون + أو أصفار في البداية.' },
+                       { id: 'msg', label: 'رسالة جاهزة (اختياري)', kind: 'area' }],
+              check: v => { const p = (v.phone || '').replace(/\D/g, '').replace(/^0+/, ''); return p && (p.length < 7 || p.length > 15) ? 'رقم واتساب غير صالح. اكتبه مع رمز الدولة (7 إلى 15 رقمًا).' : ''; },
+              build: v => { const p = (v.phone || '').replace(/\D/g, '').replace(/^0+/, ''); return p ? 'https://wa.me/' + p + (v.msg ? '?text=' + encodeURIComponent(v.msg) : '') : ''; } },
+  instagram:{ label: 'إنستغرام', fields: USER_FIELD, check: v => checkUser(v.user), build: social('https://instagram.com/') },
+  facebook: { label: 'فيسبوك', fields: USER_FIELD, check: v => checkUser(v.user), build: social('https://facebook.com/') },
+  x:        { label: 'X (تويتر)', fields: USER_FIELD, check: v => checkUser(v.user), build: social('https://x.com/') },
+  tiktok:   { label: 'تيك توك', fields: USER_FIELD, check: v => checkUser(v.user), build: social('https://tiktok.com/@') },
+  youtube:  { label: 'يوتيوب',
+              fields: [{ id: 'user', label: 'اسم القناة (اختياري)', ph: 'username' },
+                       { id: 'link', label: 'رابط فيديو أو قناة (اختياري)', ph: 'https://youtube.com/watch?v=...',
+                         hint: 'إذا كتبت رابطًا فسيُستخدم بدل اسم القناة. يكفي ملء أحد الحقلين.' }],
+              check: v => checkUrl(v.link) || checkUser(v.user),
+              build: v => (v.link || '').trim() ? norm(v.link) : social('https://youtube.com/@')(v) },
+  telegram: { label: 'تيليجرام', fields: USER_FIELD, check: v => checkUser(v.user), build: social('https://t.me/') },
+  snapchat: { label: 'سناب شات', fields: USER_FIELD, check: v => checkUser(v.user), build: social('https://snapchat.com/add/') },
+  linkedin: { label: 'لينكدإن', fields: USER_FIELD, check: v => checkUser(v.user), build: social('https://linkedin.com/in/') },
+  wifi:     { label: 'واي فاي',
+              fields: [{ id: 'ssid', label: 'اسم الشبكة' }, { id: 'pass', label: 'كلمة المرور' },
+                       { id: 'enc', label: 'نوع التشفير', kind: 'select', opts: [['WPA', 'WPA / WPA2 / WPA3'], ['WEP', 'WEP'], ['nopass', 'بدون كلمة مرور']] }],
+              check: v => v.ssid && v.enc !== 'nopass' && !(v.pass || '') ? 'أدخل كلمة المرور أو اختر «بدون كلمة مرور».' : (v.ssid && v.enc === 'WPA' && (v.pass || '').length < 8 && v.pass ? 'كلمة مرور WPA يجب ألا تقل عن 8 أحرف.' : ''),
+              build: v => v.ssid ? `WIFI:T:${v.enc || 'WPA'};S:${escWifi(v.ssid)};P:${v.enc === 'nopass' ? '' : escWifi(v.pass)};;` : '' },
+  email:    { label: 'بريد إلكتروني',
+              fields: [{ id: 'to', label: 'البريد', ph: 'name@example.com' }, { id: 'sub', label: 'العنوان (اختياري)' }, { id: 'body', label: 'النص (اختياري)', kind: 'area' }],
+              check: v => checkEmail(v.to),
+              build: v => {
+                const to = (v.to || '').trim(); if (!to) return '';
+                const q = [];
+                if (v.sub) q.push('subject=' + encodeURIComponent(v.sub));
+                if (v.body) q.push('body=' + encodeURIComponent(v.body));
+                return 'mailto:' + to + (q.length ? '?' + q.join('&') : '');
+              } },
+  phone:    { label: 'اتصال', fields: [{ id: 'n', label: 'رقم الهاتف', ph: '+212600000000' }], check: v => checkPhone(v.n),
+              build: v => v.n && v.n.trim() ? 'tel:' + cleanPhone(v.n) : '' },
+  sms:      { label: 'رسالة SMS',
+              fields: [{ id: 'n', label: 'رقم الهاتف', ph: '+212600000000' }, { id: 'm', label: 'الرسالة', kind: 'area' }],
+              check: v => checkPhone(v.n),
+              build: v => v.n && v.n.trim() ? `SMSTO:${cleanPhone(v.n)}:${v.m || ''}` : '' },
+  geo:      { label: 'موقع جغرافي',
+              fields: [{ id: 'lat', label: 'خط العرض', ph: '34.0209' }, { id: 'lng', label: 'خط الطول', ph: '-6.8416' }],
+              check: v => {
+                if (!(v.lat || '').trim() || !(v.lng || '').trim()) return '';
+                const a = Number(v.lat.trim()), o = Number(v.lng.trim());
+                if (!isFinite(a) || !isFinite(o)) return 'أدخل الإحداثيات كأرقام، مثل 34.0209 و -6.8416.';
+                return (Math.abs(a) > 90 || Math.abs(o) > 180) ? 'خط العرض بين -90 و 90، وخط الطول بين -180 و 180.' : '';
+              },
+              build: v => (v.lat && v.lat.trim() && v.lng && v.lng.trim()) ? `geo:${v.lat.trim()},${v.lng.trim()}` : '' },
+  vcard:    { label: 'بطاقة اتصال',
+              fields: [{ id: 'name', label: 'الاسم' }, { id: 'org', label: 'الشركة' }, { id: 'tel', label: 'الهاتف' }, { id: 'mail', label: 'البريد' }, { id: 'web', label: 'الموقع' }],
+              check: v => checkEmail(v.mail) || (v.web && /\s/.test(v.web.trim()) ? 'الموقع لا يجب أن يحتوي على مسافات.' : ''),
+              build: v => v.name && v.name.trim()
+                ? ['BEGIN:VCARD', 'VERSION:3.0', 'FN:' + v.name, v.org && 'ORG:' + v.org, v.tel && 'TEL:' + v.tel, v.mail && 'EMAIL:' + v.mail, v.web && 'URL:' + v.web, 'END:VCARD'].filter(Boolean).join('
+')
+                : '' }
+};
+
+const GROUPS = [
+  { name: 'عام', keys: ['link', 'text', 'file'] },
+  { name: 'التواصل الاجتماعي', keys: ['whatsapp', 'instagram', 'facebook', 'x', 'tiktok', 'youtube', 'telegram', 'snapchat', 'linkedin'] },
+  { name: 'الاتصال والمراسلة', keys: ['phone', 'sms', 'email', 'vcard'] },
+  { name: 'أخرى', keys: ['wifi', 'geo'] }
+];
+const ICONS = { link: '🔗', text: '📝', file: '📎', whatsapp: '💬', instagram: '📸', facebook: '👍', x: '✖️', tiktok: '🎵', youtube: '▶️', telegram: '✈️', snapchat: '👻', linkedin: '💼', phone: '📞', sms: '✉️', email: '📧', vcard: '👤', wifi: '📶', geo: '📍' };
+const PRESETS = [
+  { n: 'كحلي', fg: '#14213d', bg: '#ffffff' }, { n: 'أسود', fg: '#000000', bg: '#ffffff' },
+  { n: 'أزرق', fg: '#2a4bff', bg: '#ffffff' }, { n: 'أخضر', fg: '#0b7a4b', bg: '#ffffff' },
+  { n: 'أحمر', fg: '#c0392b', bg: '#ffffff' }, { n: 'بنفسجي', fg: '#6b2fbf', bg: '#ffffff' },
+  { n: 'برتقالي', fg: '#b45309', bg: '#fff7ed' }, { n: 'ذهبي', fg: '#7a5a00', bg: '#fffbe6' }
+];
+
+// ---------- 4) الحالة ----------
+let cur = 'link';        // النوع الحالي
+const vals = {};         // القيم المدخلة لكل نوع
+let timer = null;        // مؤقت التأخير
+let drawId = 0;          // لتجاهل النتائج القديمة
+let assetsApi = null;    // خدمة الرفع (إن وُجدت)
+let dl = null;           // خدمة التنزيل (إن وُجدت)
+
+// ---------- 5) الواجهة ----------
+function renderMenu() {
+  const t = TYPES[cur];
+  $('#ddIco').textContent = ICONS[cur]; $('#ddCur').textContent = t.label;
+  $('#ddMenu').innerHTML = GROUPS.map(g =>
+    `<div class="dd-grp" role="presentation">${g.name}</div>` +
+    g.keys.map(k => `<button type="button" class="dd-item" role="option" data-k="${k}" aria-selected="${k === cur}"><span class="dd-ico">${ICONS[k]}</span>${TYPES[k].label}</button>`).join('')
+  ).join('');
+}
+function setMenu(open) {
+  $('#ddMenu').hidden = !open;
+  $('#ddBtn').setAttribute('aria-expanded', String(open));
+  $('#dd').classList.toggle('open', open);
+  if (open) { const s = $('#ddMenu .dd-item[aria-selected="true"]'); if (s) { s.focus(); s.scrollIntoView({ block: 'nearest' }); } }
+}
+function pickType(k) {
+  cur = k; renderMenu(); renderForm(); setMenu(false); $('#ddBtn').focus(); draw();
+}
+
+function renderSwatches() {
+  const fg = $('#fg').value.toLowerCase(), bg = $('#bg').value.toLowerCase();
+  $('#swatches').innerHTML = PRESETS.map((p, i) =>
+    `<button type="button" class="sw" data-i="${i}" title="${p.n}" aria-label="${p.n}" aria-pressed="${p.fg === fg && p.bg === bg}"><i style="background:linear-gradient(135deg,${p.fg} 50%,${p.bg} 50%)"></i></button>`).join('');
+}
+const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255).map(x => x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4)); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+function checkContrast() {
+  const a = lum($('#fg').value), b = lum($('#bg').value);
+  const ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+  $('#warn').hidden = !(ratio < 3 || a > b);
+}
+
+function renderForm() {
+  const t = TYPES[cur], v = vals[cur] = vals[cur] || {};
+  let h = t.fields.map(f => {
+    const id = 'f_' + f.id, val = v[f.id] || '', ph = escHtml(f.ph || '');
+    let el;
+    if (f.kind === 'area') {
+      el = `<textarea id="${id}" data-id="${f.id}" placeholder="${ph}">${escHtml(val)}</textarea>`;
+    } else if (f.kind === 'select') {
+      el = `<select id="${id}" data-id="${f.id}">${f.opts.map(o => `<option value="${o[0]}"${(val || f.opts[0][0]) === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>`;
+    } else {
+      el = `<input id="${id}" data-id="${f.id}" value="${escHtml(val)}" placeholder="${ph}" dir="auto" autocomplete="off">`;
+    }
+    return `<label for="${id}">${f.label}</label>${el}${f.hint ? `<p class="hint">${f.hint}</p>` : ''}`;
+  }).join('');
+  if (t.upload && (UPLOAD_ENDPOINT || assetsApi)) {
+    h += `<label for="up">أو ارفع ملفًا</label><input type="file" id="up"><p class="hint" id="upMsg"></p>`;
+  }
+  $('#form').innerHTML = h;
+}
+
+function setNote(text) { const n = $('#dlNote'); n.textContent = text; n.hidden = !text; }
+function setValidation(text) { const m = $('#vmsg'); m.textContent = text || ''; m.hidden = !text; }
+
+function show(cls, text) {
+  const m = $('#msg');
+  m.className = cls; m.textContent = text; m.hidden = false;
+  $('#cv').hidden = true;
+  $('#dlPng').disabled = $('#dlSvg').disabled = true;
+}
+
+// ---------- 6) التوليد ----------
+const qrColors = () => ({ dark: $('#fg').value, light: $('#bg').value });
+
+async function renderTo(canvas, width, data) {
+  await QRCode.toCanvas(canvas, data, { width, margin: 2, errorCorrectionLevel: $('#ec').value, color: qrColors() });
+}
+
+async function draw() {
+  const id = ++drawId;
+  const t = TYPES[cur], v = vals[cur] || {};
+  const bad = t.check ? t.check(v) : '';
+  setValidation(bad);
+  if (bad) return show('empty', 'صحّح البيانات لإنشاء الرمز.');
+  const data = t.build(v);
+  if (!data) return show('empty', 'أدخل البيانات لإنشاء الرمز.');
+  try {
+    await renderTo($('#cv'), 320, data);
+    if (id !== drawId) return;
+    $('#cv').hidden = false; $('#msg').hidden = true;
+    $('#dlPng').disabled = $('#dlSvg').disabled = false;
+  } catch (e) {
+    if (id !== drawId) return;
+    const big = /too big|too long|amount of data/i.test(String(e && e.message));
+    const bytes = new TextEncoder().encode(data).length;
+    show('err', big ? `البيانات طويلة جدًا (${bytes} بايت، والحرف العربي يساوي بايتين). الحد الأقصى نحو 2900 بايت بتصحيح منخفض. اختصرها أو خفّض مستوى التصحيح.` : 'تعذّر إنشاء الرمز. تحقق من البيانات.');
+  }
+}
+const schedule = () => { clearTimeout(timer); timer = setTimeout(draw, 150); };
+
+// ---------- 7) التنزيل ----------
+let fb = { url: null, blob: null, name: '', svg: '' };
+
+function saveBlob(blob, name) {
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+// طرق بديلة للحفظ عندما يمنع المتصفح أو الاستضافة التحميل المباشر
+function showFallback(name, blob, svgText) {
+  if (fb.url) URL.revokeObjectURL(fb.url);
+  fb = { url: URL.createObjectURL(blob), blob, name, svg: svgText || '' };
+  $('#fbImg').src = fb.url;
+  $('#fbOpen').href = fb.url;
+  let canShare = false;
+  try { canShare = !!(navigator.canShare && navigator.canShare({ files: [new File([blob], name, { type: blob.type })] })); } catch (_) {}
+  $('#fbShare').hidden = !canShare;
+  $('#fbCopy').hidden = !(window.ClipboardItem && navigator.clipboard && blob.type === 'image/png');
+  $('#fbSvg').hidden = !fb.svg;
+  $('#fb').hidden = false;
+}
+
+// صفحة داخل إطار أو متصفح تطبيق (واتساب، تيليجرام، إنستغرام...) غالبًا يُمنع فيها التحميل المباشر
+const RESTRICTED = (() => {
+  let framed = false;
+  try { framed = window.self !== window.top; } catch (_) { framed = true; }
+  return framed || /FBAN|FBAV|Instagram|Line\/|MicroMessenger|Telegram|WhatsApp|; wv\)/i.test(navigator.userAgent);
+})();
+
+async function out(name, blob, svgText) {
+  showFallback(name, blob, svgText);
+  if (RESTRICTED) $('#fb').open = true;
+  try {
+    if (dl) await dl.save({ filename: name, data: blob });
+    else saveBlob(blob, name);
+  } catch (e) {
+    if (!e || e.code !== 'declined') {
+      try { saveBlob(blob, name); } catch (_) {}
+      $('#fb').open = true;
+    }
+  }
+}
+
+// ---------- 8) الأحداث ----------
+$('#ddBtn').addEventListener('click', () => setMenu($('#ddMenu').hidden));
+$('#ddMenu').addEventListener('click', e => { const b = e.target.closest('.dd-item'); if (b) pickType(b.dataset.k); });
+document.addEventListener('click', e => { if (!$('#dd').contains(e.target)) setMenu(false); });
+$('#dd').addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('#ddMenu').hidden) { setMenu(false); $('#ddBtn').focus(); return; }
+  if (e.key === 'Tab') { setMenu(false); return; }
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  e.preventDefault();
+  if ($('#ddMenu').hidden) return setMenu(true);
+  const items = [...document.querySelectorAll('#ddMenu .dd-item')];
+  const i = items.indexOf(document.activeElement);
+  items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+});
+$('#swatches').addEventListener('click', e => {
+  const b = e.target.closest('.sw'); if (!b) return;
+  const p = PRESETS[+b.dataset.i]; $('#fg').value = p.fg; $('#bg').value = p.bg;
+  renderSwatches(); checkContrast(); schedule();
+});
+$('#form').addEventListener('input', e => {
+  const id = e.target.dataset && e.target.dataset.id; if (!id) return;
+  vals[cur][id] = e.target.value; schedule();
+});
+$('#form').addEventListener('change', e => {
+  const id = e.target.dataset && e.target.dataset.id; if (!id) return;
+  vals[cur][id] = e.target.value; schedule();
+});
+
+['fg', 'bg'].forEach(i => $('#' + i).addEventListener('input', () => { renderSwatches(); checkContrast(); schedule(); }));
+$('#ec').addEventListener('input', schedule);
+
+$('#dlPng').addEventListener('click', async () => {
+  const data = TYPES[cur].build(vals[cur] || {}); if (!data) return;
+  try {
+    const c = document.createElement('canvas');
+    await renderTo(c, +$('#sz').value, data);
+    const blob = await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob')), 'image/png'));
+    await out('qr-code.png', blob);
+  } catch (_) { setNote('تعذّر تجهيز ملف PNG. جرّب حجمًا أصغر.'); }
+});
+
+$('#dlSvg').addEventListener('click', async () => {
+  const data = TYPES[cur].build(vals[cur] || {}); if (!data) return;
+  try {
+    const svg = await QRCode.toString(data, { type: 'svg', margin: 2, errorCorrectionLevel: $('#ec').value, color: qrColors() });
+    await out('qr-code.svg', new Blob([svg], { type: 'image/svg+xml' }), svg);
+  } catch (_) { setNote('تعذّر تجهيز ملف SVG.'); }
+});
+
+$('#fbShare').addEventListener('click', () => {
+  navigator.share({ files: [new File([fb.blob], fb.name, { type: fb.blob.type })] }).catch(() => {});
+});
+$('#fbCopy').addEventListener('click', async () => {
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': fb.blob })]); setNote('تم نسخ الصورة.'); }
+  catch (_) { setNote('تعذّر النسخ. اضغط مطولًا على الصورة واختر حفظ الصورة.'); }
+});
+$('#fbSvg').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(fb.svg); setNote('تم نسخ كود SVG.'); }
+  catch (_) { setNote('تعذّر النسخ تلقائيًا.'); }
+});
+
+$('#form').addEventListener('change', async e => {
+  if (e.target.id !== 'up' || !e.target.files[0]) return;
+  const m = $('#upMsg'); m.textContent = 'جارٍ الرفع...';
+  try {
+    let link;
+    if (UPLOAD_ENDPOINT) {
+      const fd = new FormData(); fd.append('file', e.target.files[0]);
+      const r = await fetch(UPLOAD_ENDPOINT, { method: 'POST', body: fd });
+      link = (await r.json()).url;
+    } else {
+      const r = await assetsApi.upload(e.target.files[0]);
+      link = new URL(r.url, location.href).href;
+    }
+    if (!link) throw new Error('no url');
+    vals[cur].url = link; renderForm(); draw();
+  } catch (_) { m.textContent = 'فشل الرفع. تحقق من إعدادات خدمة الرفع.'; }
+});
+
+// ---------- 9) خدمات المنصة الاختيارية ----------
+if (window.claude && claude.use) {
+  claude.use('assets').then(a => {
+    assetsApi = a;
+    const v = vals.file || {};
+    if (a && cur === 'file' && !v.url) renderForm();
+  }).catch(() => {});
+  claude.use('downloads').then(d => { dl = d; }).catch(() => {});
+}
+
+// ---------- 10) التشغيل ----------
+renderMenu(); renderForm(); renderSwatches(); checkContrast(); draw();
+</script>
+</body>
+</html>
